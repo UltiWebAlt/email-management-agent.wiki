@@ -1,102 +1,124 @@
 # Configuration
 
-The application is primarily configured through environment variables. Spring configuration files provide defaults.
-
-## Gmail
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `GMAIL_ACCOUNTS` | configured project default | Comma-separated primary Gmail addresses |
-| `GMAIL_CLIENT_ID` | none | Google OAuth client ID |
-| `GMAIL_CLIENT_SECRET` | none | Google OAuth client secret |
-| `GMAIL_OAUTH_CALLBACK_PORT` | `8888` | Local OAuth callback port |
-| `GMAIL_POLLING_ENABLED` | profile-dependent | Enables/disables background Gmail polling |
-| `GMAIL_POLL_INTERVAL` | `PT5M` | Delay after each completed poll |
-| `GMAIL_INITIAL_LOOKBACK_DAYS` | `14` | Initial Gmail catch-up window; valid range 1–365 |
-
-Example:
+## Gmail accounts
 
 ```bash
 export GMAIL_ACCOUNTS='first@example.com,second@example.com'
 export GMAIL_CLIENT_ID='...'
 export GMAIL_CLIENT_SECRET='...'
-export GMAIL_POLL_INTERVAL='PT5M'
-export GMAIL_INITIAL_LOOKBACK_DAYS='14'
 ```
+
+Whitespace and duplicate account entries are normalized.
+
+## Polling
+
+```bash
+export GMAIL_POLL_INTERVAL=PT5M
+export GMAIL_POLLING_ENABLED=true
+export GMAIL_INITIAL_LOOKBACK_DAYS=14
+```
+
+`GMAIL_INITIAL_LOOKBACK_DAYS` accepts 1 through 365.
+
+Set:
+
+```bash
+export GMAIL_POLLING_ENABLED=false
+```
+
+to run only the web server.
 
 ## Ollama
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama server |
-| `OLLAMA_MODEL` | `llama3.2:3b` | Local chat model |
-| `OLLAMA_MAX_CONCURRENT_REQUESTS` | `2` | Maximum concurrent local inference requests |
-
-Example:
-
 ```bash
+export OLLAMA_BASE_URL='http://localhost:11434'
 export OLLAMA_MODEL='llama3.2:3b'
-export OLLAMA_MAX_CONCURRENT_REQUESTS='2'
+export OLLAMA_MAX_CONCURRENT_REQUESTS=2
 ```
+
+Ollama is used for local email summarization. HTML mail is converted to bounded plain text while preserving useful visible structure such as links, lists, image alternative text, and table relationships.
+
+Scripts, styles, hidden elements, tracking query strings, attachments, and raw markup are excluded from summarization input.
 
 ## DeepInfra
 
-Used by the `production` profile for classification.
+```bash
+export DEEPINFRA_API_KEY='...'
+export DEEPINFRA_MODEL='meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo'
+export DEEPINFRA_MAX_CONCURRENT_REQUESTS=8
+```
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `DEEPINFRA_API_KEY` | none | DeepInfra API key |
-| `DEEPINFRA_BASE_URL` | `https://api.deepinfra.com/v1/openai` | OpenAI-compatible endpoint |
-| `DEEPINFRA_MODEL` | `meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo` | Classification model |
-| `DEEPINFRA_MAX_CONCURRENT_REQUESTS` | `8` | Maximum concurrent DeepInfra requests |
+Optional endpoint override:
 
-The original email body is **not** sent directly to DeepInfra. Ollama generates a summary first; only that summary is sent for classification.
+```bash
+export DEEPINFRA_BASE_URL='...'
+```
 
-## Database
+Production classification sends only the Ollama-generated summary to DeepInfra. The original email body and metadata are not included in the classification request.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `JOB_SEARCH_DATABASE_URL` | `jdbc:sqlite:data/job-search.db` in production | SQLite JDBC URL |
+Dashboard reply generation uses the original stored email to produce a concise response.
 
-Example:
+## Web server
+
+Default:
+
+```text
+8080
+```
+
+Override with:
+
+```bash
+export SERVER_PORT=8081
+```
+
+## SQLite
+
+Production:
+
+```text
+data/job-search.db
+```
+
+Development:
+
+```text
+data/job-search-dev.db
+```
+
+Production can be overridden with:
 
 ```bash
 export JOB_SEARCH_DATABASE_URL='jdbc:sqlite:/absolute/path/job-search.db'
 ```
 
-Only `Architect_Jobs` messages are persisted.
-
-## HTTP server
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `SERVER_PORT` | `8080` | Embedded web server port |
+SQLite uses WAL mode and a busy timeout.
 
 ## Classification prompt
 
-The default prompt is:
+Default prompt:
 
 ```text
 src/main/resources/prompts/email-tag-system-prompt.txt
 ```
 
-To use an external prompt:
+Override it with a Spring resource location:
 
 ```bash
-export EMAIL_TAG_SYSTEM_PROMPT_LOCATION='file:/absolute/path/email-tag-system-prompt.txt'
+export EMAIL_TAG_SYSTEM_PROMPT_LOCATION='file:/path/to/email-tag-prompt.txt'
 ```
 
-The custom prompt must retain:
+The prompt must retain:
 
 ```text
 {{SUPPORTED_LABELS}}
 ```
 
-The application expands that placeholder from the `EmailTag` enum at startup.
+That placeholder is expanded from the `EmailTag` enum at startup.
 
-## Gmail labels
+## Supported labels
 
-The classifier currently recognizes:
+The exact supported Gmail labels are:
 
 - `Dev_Jobs`
 - `Architect_Jobs`
@@ -111,6 +133,4 @@ The classifier currently recognizes:
 - `Personal`
 - `Social_Media`
 
-A result of `NONE` means no convenience label is applied.
-
-Internal workflow labels include `Email_Management_Processed` and `Architect_Jobs_Persisted`.
+`NONE` means the message should not receive one of the supported convenience labels.

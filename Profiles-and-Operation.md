@@ -1,114 +1,122 @@
 # Profiles and Operation
 
-The Spring profile determines whether Gmail polling is active, which classifier is used, and which SQLite database is opened.
+## Profile overview
 
-## Profile summary
+| Profile | Polling | Summarization | Classification | Database | Gmail drafts |
+|---|---|---|---|---|---|
+| `dev` | Disabled | Ollama | Ollama by default | `data/job-search-dev.db` | No |
+| `production` | Enabled | Ollama | DeepInfra | `data/job-search.db` | Yes |
+| `local-production` | Production workflow | Ollama | Ollama | Production DB behavior | Production workflow |
+| `test` | Disabled | Test/in-memory behavior | Test behavior | In-memory SQLite | No |
 
-| Profile | Gmail polling | Summarization | Classification | Database |
-| --- | --- | --- | --- | --- |
-| `dev` | Off | Ollama | Ollama | `data/job-search-dev.db` |
-| `production` | On by default | Ollama | DeepInfra | `data/job-search.db` |
-| `local-production` | On by default | Ollama | Ollama | `data/job-search.db` |
-| `test` | Off | test configuration | test configuration | in-memory SQLite |
+The lower-level `ollama` and `deepinfra` profiles select classifier providers. They do not independently enable production behavior.
 
-The default profile is `dev`.
+## Production polling lifecycle
 
-## Development
-
-```bash
-./gradlew bootRun
-```
-
-Use this profile for local development when you do not want the application polling Gmail automatically.
-
-## Production
-
-```bash
-SPRING_PROFILES_ACTIVE=production ./gradlew bootRun
-```
-
-Production requires a valid `DEEPINFRA_API_KEY`.
-
-Processing flow:
-
-```text
-Gmail
-  |
-  v
-HTML/text normalization
-  |
-  v
-Ollama summarization
-  |
-  v
-DeepInfra classification
-  |
-  +--> Gmail label
-  |
-  +--> Architect_Jobs -> SQLite
-```
-
-## Local production
-
-```bash
-SPRING_PROFILES_ACTIVE=local-production ./gradlew bootRun
-```
-
-This enables the real Gmail polling workflow while keeping both inference stages local.
-
-## Polling behavior
-
-On startup, the production workflow looks back over the configured initial window, which defaults to 14 days.
-
-Messages already containing:
+On startup, the background job checks inbox messages from the last 14 days by default that do not have the internal:
 
 ```text
 Email_Management_Processed
 ```
 
-are skipped.
+label.
 
-After a message is successfully handled, that internal label is applied. This makes processing durable across application restarts.
+For each eligible message, the application:
 
-If processing fails before the marker is written, the message remains eligible for a later retry.
+1. Extracts normalized visible email text.
+2. Summarizes the message locally with Ollama.
+3. Classifies the summary.
+4. Applies a supported Gmail label when appropriate.
+5. Applies `Email_Management_Processed`.
 
-Polling does not overlap. After a poll completes, the application waits for `GMAIL_POLL_INTERVAL` before beginning the next one.
+If processing fails before the processed marker is applied, the message remains eligible for retry.
 
-To run the production application without polling Gmail:
+The polling job starts immediately and then waits five minutes after each completed poll before starting another. Polls do not overlap.
 
-```bash
-GMAIL_POLLING_ENABLED=false SPRING_PROFILES_ACTIVE=production ./gradlew bootRun
-```
+## Architect job persistence
 
-That is useful when you only want the dashboard/web server.
+Only `Architect_Jobs` messages are persisted to SQLite.
 
-## Architect-job persistence
+Stored records retain:
 
-Only messages labeled `Architect_Jobs` are stored in SQLite.
+- Source Gmail account
+- Gmail message ID
+- Subject
+- Sender
+- Received time
+- Classifier summary
+- Complete normalized visible email text
 
-The application stores the source Gmail account and message ID, subject, sender, received time, classifier summary, and normalized visible email text.
-
-The key:
+The composite key:
 
 ```text
 (source_account, source_message_id)
 ```
 
-prevents duplicate persistence.
+prevents duplicates.
 
-You can also manually apply `Architect_Jobs` in Gmail. The agent searches for matching messages that do not yet have `Architect_Jobs_Persisted`, stores them, and then applies the persistence marker.
+## Manually labeled architect jobs
 
-Removing or changing Gmail labels later does not delete existing database records.
+If you manually apply:
 
-## Concurrency and retries
+```text
+Architect_Jobs
+```
 
-Inference uses Java 21 virtual threads.
+in Gmail, the application also considers the message for persistence regardless of age or an earlier AI classification.
 
-Defaults:
+Messages without the internal:
 
-- Ollama: 2 concurrent requests
-- DeepInfra: 8 concurrent requests
+```text
+Architect_Jobs_Persisted
+```
 
-DeepInfra HTTP 429 responses and transient server failures are retried with exponential backoff.
+marker are summarized and persisted if necessary, after which persistence and processed markers are applied.
 
-Gmail writes remain serialized even though inference can run concurrently.
+## Dashboard workflow
+
+Open:
+
+```text
+http://localhost:8080/
+```
+
+The dashboard:
+
+- Loads persisted architect opportunities.
+- Defaults to newest-first ordering.
+- Supports sorting by oldest first or title/company.
+- Shows inferred job information.
+- Renders stored email HTML inside a sandboxed frame.
+
+When you select opportunities and choose **Save selections & prepare replies**, all unsaved selection changes from visited pages are submitted together.
+
+Generated response text is saved to the `responses` table.
+
+### Production
+
+The application creates a Gmail draft and records its Gmail draft ID and status.
+
+It does **not** send the message.
+
+### Development
+
+The response is stored in:
+
+```text
+data/job-search-dev.db
+```
+
+No Gmail draft is created.
+
+## Development import
+
+The development dashboard includes an explicit import action that:
+
+- Scans recent inbox messages.
+- Includes messages already labeled `Architect_Jobs`.
+- Summarizes and classifies them.
+- Adds or enriches up to 10 architect opportunities per import.
+- Imports only architect opportunities.
+- Does not change Gmail labels.
+- Leaves polling disabled.
