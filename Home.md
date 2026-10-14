@@ -1,6 +1,17 @@
 # Email Management Agent Wiki
 
-This wiki documents how to configure, run, test, and operate the Email Management Agent.
+Email Management Agent reduces the work of managing a busy Gmail inbox, with a particular focus on finding and responding to IT architect job opportunities. It helps you spend less time sorting email, extracting job details, and writing initial responses, so you can focus on evaluating worthwhile opportunities.
+
+The application summarizes and categorizes messages across multiple Gmail accounts, applies useful labels, and collects architect job opportunities into a local dashboard. General inbox organization supports this job-search workflow by separating recruitment messages from newsletters, promotions, receipts, and other mail.
+
+## How it helps
+
+1. Summarize incoming email and classify it into a supported category.
+2. Apply Gmail labels and save architect opportunities with their source email and job details.
+3. Review opportunities in the dashboard and select those worth pursuing.
+4. Generate recruiter replies and prepare Gmail drafts for your review. The job-response workflow does not send messages automatically.
+
+The pages below explain how to configure, run, test, and operate the application.
 
 ## What the application does
 
