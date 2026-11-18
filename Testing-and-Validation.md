@@ -2,13 +2,13 @@
 
 ## Normal checks
 
-Run:
+Use Java 21 and the checked-in Gradle wrapper (currently Gradle 9.8.2):
 
 ```bash
-./gradlew check
+./gradlew clean check --stacktrace
 ```
 
-Normal test execution disables real polling or uses mocks and in-memory SQLite.
+The GitHub Build workflow runs this check after setting up Temurin 21. Normal test execution disables real polling or uses mocks and in-memory SQLite. The Gradle version is set in `gradle/wrapper/gradle-wrapper.properties`.
 
 ## Live Gmail + DeepInfra integration tests
 

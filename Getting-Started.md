@@ -5,7 +5,7 @@
 You need:
 
 - Java 21
-- Gradle wrapper from the repository
+- The repository Gradle wrapper (currently Gradle 9.8.2; run `./gradlew`, not a system Gradle install)
 - A Gmail OAuth client
 - DeepInfra API access for the default summarization, classification, and dashboard reply generation
 
