@@ -74,6 +74,19 @@ This test:
 
 This validates the regression set, not classification accuracy across an actual mailbox.
 
+## Local SonarQube analysis from GitHub Actions
+
+The `Local SonarQube` workflow runs on pushes to `develop` and can also be started manually from **Actions → Local SonarQube → Run workflow** on `develop`. It runs `clean check`, connects the GitHub-hosted runner to the tailnet, submits analysis to the local SonarQube server through Caddy, and waits for the quality gate. Community Build has one analysis slot per project; this workflow analyzes `develop` only, not `main` or pull requests.
+
+Configure these under the GitHub repository **Settings → Secrets and variables → Actions**:
+
+- Repository secrets: `SONAR_TOKEN` (project analysis token from the local SonarQube server), `TS_OAUTH_CLIENT_ID`, and `TS_OAUTH_SECRET` (the Tailscale OAuth client credentials).
+- Repository variable: `SONAR_HOST_URL` = `https://sonar.ultiweb.com`.
+
+The Tailscale OAuth client must have **Auth Keys → Write** access and be assigned the `tag:sonarqube-ci` tag. The tailnet access policy must allow that tag to reach the Caddy proxy on TCP port 443. This uses OAuth client credentials; no audience or GitHub federated identity is needed.
+
+Start a run manually on `develop` after configuring the credentials, then confirm the analysis and quality gate on the local SonarQube server.
+
 ## Concurrency and retries
 
 Email inference uses Java 21 virtual threads.
