@@ -4,12 +4,12 @@
 
 | Profile | Polling | Summarization | Classification | Database | Gmail drafts |
 |---|---|---|---|---|---|
-| `dev` | Disabled | Ollama | Ollama by default | `data/job-search-dev.db` | No |
-| `production` | Enabled | Ollama | DeepInfra | `data/job-search.db` | Yes |
-| `local-production` | Production workflow | Ollama | Ollama | Production DB behavior | Production workflow |
+| `dev` | Disabled | DeepInfra | DeepInfra | `data/job-search-dev.db` | No |
+| `production` | Enabled | DeepInfra | DeepInfra | `data/job-search.db` | Yes |
+| `local-production` | Production workflow | DeepInfra | DeepInfra | Production DB behavior | Production workflow |
 | `test` | Disabled | Test/in-memory behavior | Test behavior | In-memory SQLite | No |
 
-The lower-level `ollama` and `deepinfra` profiles select classifier providers. They do not independently enable production behavior.
+The lower-level provider profiles can select inference providers without enabling production behavior. DeepInfra is the default for summaries and classification; the explicit `ollama` profile is available for local summary comparisons.
 
 ## Production polling lifecycle
 
@@ -24,8 +24,8 @@ label.
 For each eligible message, the application:
 
 1. Extracts normalized visible email text.
-2. Summarizes the message locally with Ollama.
-3. Classifies the summary.
+2. Summarizes the message with DeepInfra by default (or with an explicitly selected summary provider).
+3. Classifies the summary with DeepInfra by default.
 4. Applies a supported Gmail label when appropriate.
 5. Applies `Email_Management_Processed`.
 

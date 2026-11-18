@@ -18,7 +18,7 @@ The pages below explain how to configure, run, test, and operate the application
 The application:
 
 - Connects to one or more Gmail accounts.
-- Summarizes email locally with Ollama.
+- Summarizes and classifies email with DeepInfra by default; Ollama is available as an optional local summarization provider.
 - Classifies summaries into supported Gmail labels.
 - Persists `Architect_Jobs` opportunities to SQLite.
 - Provides a web dashboard for reviewing architect opportunities.

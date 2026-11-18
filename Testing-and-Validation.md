@@ -10,40 +10,31 @@ Run:
 
 Normal test execution disables real polling or uses mocks and in-memory SQLite.
 
-## Gmail + Ollama integration test
+## Live Gmail + DeepInfra integration tests
+
+These tests are opt-in, use DeepInfra for summarization and classification, and do not modify Gmail labels.
+
+Run the concise triage test:
 
 ```bash
-RUN_GMAIL_OLLAMA_INTEGRATION_TEST=true ./gradlew integrationTest   --tests com.ultiweb.jobs.svc.EmailTriageIntegrationTest
+RUN_GMAIL_DEEPINFRA_INTEGRATION_TEST=true ./gradlew integrationTest --tests com.ultiweb.jobs.svc.EmailTriageIntegrationTest --rerun-tasks
 ```
 
-This is explicitly opt-in and does not apply labels.
-
-## Gmail + DeepInfra integration test
+For bounded per-message logs to review summaries and recommended labels, run:
 
 ```bash
-RUN_GMAIL_DEEPINFRA_INTEGRATION_TEST=true ./gradlew integrationTest   --tests com.ultiweb.jobs.svc.DeepInfraEmailTriageIntegrationTest   --rerun-tasks
+RUN_GMAIL_DEEPINFRA_INTEGRATION_TEST=true ./gradlew integrationTest --tests com.ultiweb.jobs.svc.DeepInfraEmailTriageIntegrationTest --rerun-tasks
 ```
 
 Requirements:
 
-- Running Ollama
-- Configured `OLLAMA_MODEL`
 - `GMAIL_CLIENT_ID`
 - `GMAIL_CLIENT_SECRET`
 - `DEEPINFRA_API_KEY`
 
-`GMAIL_ACCOUNTS` chooses the Gmail accounts.
+`GMAIL_ACCOUNTS` optionally selects the accounts. The test disables background polling and analyzes up to 50 recent messages per account. The detailed test requires at least one message and a nonblank summary. It does not log full email bodies or modify messages or labels.
 
-The test:
-
-- Disables background polling.
-- Uses virtual threads.
-- Analyzes up to 50 latest emails per account.
-- Makes one Ollama summary request per message.
-- Makes one direct DeepInfra classification request per message.
-- Logs a bounded subject, generated summary, and recommended label.
-- Does not log the full body.
-- Does not modify Gmail messages or labels.
+A running Ollama server is not required. DeepInfra is the default summarization and classification provider; Ollama remains available as an optional local summarization provider.
 
 ## OAuth during integration tests
 

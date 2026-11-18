@@ -6,9 +6,8 @@ You need:
 
 - Java 21
 - Gradle wrapper from the repository
-- Ollama
 - A Gmail OAuth client
-- DeepInfra API access for the production classifier and dashboard reply generation
+- DeepInfra API access for the default summarization, classification, and dashboard reply generation
 
 ## 1. Configure Gmail accounts
 
@@ -39,27 +38,15 @@ Each account is authorized separately. On first access, the application identifi
 
 OAuth credentials are stored under `tokens/` separately for each account and permission set.
 
-## 2. Prepare Ollama
+## 2. Configure the default AI provider
 
-The default local summarization model is:
-
-```text
-llama3.2:3b
-```
-
-Install it with:
+Development and production use DeepInfra for summarization and classification. Set the API key before starting the application:
 
 ```bash
-ollama pull llama3.2:3b
+export DEEPINFRA_API_KEY=...
 ```
 
-The default Ollama endpoint is:
-
-```text
-http://localhost:11434
-```
-
-Override it with `OLLAMA_BASE_URL`.
+Ollama is optional and remains available for local summary comparisons; it is not required to run the application or its normal tests.
 
 ## 3. Run the development profile
 
@@ -72,7 +59,7 @@ The default profile is `dev`:
 Development behavior:
 
 - Background Gmail polling is disabled.
-- Inference uses Ollama unless DeepInfra is explicitly required for reply generation.
+- Summarization and classification use DeepInfra.
 - SQLite data is written to `data/job-search-dev.db`.
 - Gmail labels are not modified by the development import action.
 - Generated replies are stored locally instead of creating Gmail drafts.
@@ -108,13 +95,12 @@ SPRING_PROFILES_ACTIVE=production ./gradlew bootRun
 Production:
 
 - Enables Gmail polling.
-- Uses local Ollama for summarization.
-- Uses DeepInfra for classification.
+- Uses DeepInfra for summarization and classification.
 - Persists to `data/job-search.db`.
 - Creates Gmail drafts for generated replies.
 - Never sends the drafts automatically.
 
-For a production workflow with both inference stages local:
+For the production workflow with the same DeepInfra providers:
 
 ```bash
 SPRING_PROFILES_ACTIVE=local-production ./gradlew bootRun

@@ -28,7 +28,7 @@ export GMAIL_POLLING_ENABLED=false
 
 to run only the web server.
 
-## Ollama
+## Optional Ollama summaries
 
 ```bash
 export OLLAMA_BASE_URL='http://localhost:11434'
@@ -36,7 +36,7 @@ export OLLAMA_MODEL='llama3.2:3b'
 export OLLAMA_MAX_CONCURRENT_REQUESTS=2
 ```
 
-Ollama is used for local email summarization. HTML mail is converted to bounded plain text while preserving useful visible structure such as links, lists, image alternative text, and table relationships.
+Ollama is an optional local provider for email summarization and is not required by the default profiles or tests. DeepInfra is the default for summaries and classification. HTML mail is converted to bounded plain text while preserving useful visible structure such as links, lists, image alternative text, and table relationships.
 
 Scripts, styles, hidden elements, tracking query strings, attachments, and raw markup are excluded from summarization input.
 
@@ -54,7 +54,7 @@ Optional endpoint override:
 export DEEPINFRA_BASE_URL='...'
 ```
 
-Production classification sends only the Ollama-generated summary to DeepInfra. The original email body and metadata are not included in the classification request.
+With the default DeepInfra providers, the email content is sent to DeepInfra for summarization and only the resulting summary is sent to the classifier. When Ollama is selected for summaries, only its resulting summary is sent to DeepInfra for classification; the original body and metadata are not included in that classification request.
 
 Dashboard reply generation uses the original stored email to produce a concise response.
 
